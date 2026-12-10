@@ -1,0 +1,12 @@
+[Unit]
+Description=Proof-100 worker for the NEAR Agent Market (ztextproof)
+After=bitcoinzd.service network-online.target
+
+[Service]
+WorkingDirectory=/root/proof100
+ExecStart=/usr/bin/python3 /root/proof100/NearWorker.py
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target
