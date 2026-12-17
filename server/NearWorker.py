@@ -76,7 +76,9 @@ def find_request(brief_text):
     low = brief_text.lower()
     i = low.find(TEXT_LABEL)
     while i >= 0:
-        rest = brief_text[i:].split(":", 1)
+        # Take only the rest of the label's own line: never the next lines (job title, other fields).
+        line = brief_text[i:].splitlines()[0]
+        rest = line.split(":", 1)
         text = rest[1].strip() if len(rest) == 2 else ""
         if text:
             text = text[:MAX_TEXT]
