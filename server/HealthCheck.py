@@ -7,6 +7,14 @@ ALERT_TO = "contact@z-text.com"
 MIN_BALANCE = 1.0
 STALE_SECONDS = 1800
 ALERT_EVERY = 6 * 3600
+EXPLORER = "https://explorer.btcz.rocks/api/status?q=getInfo"
+
+def explorer_height():
+    """Public BitcoinZ explorer tip, or None if it can't be reached."""
+    try:
+        return int(requests.get(EXPLORER, timeout=20).json()["info"]["blocks"])
+    except Exception:
+        return None
 
 def brevo_key():
     for line in open("/etc/zketernity/env"):
@@ -48,7 +56,11 @@ try:
         st["last_height"] = blocks
         st["last_change"] = now
     elif now - st.get("last_change", now) > STALE_SECONDS:
-        problems.append(f"Chain not moving: stuck at block {blocks} for {int((now - st['last_change']) / 60)} min")
+        # Slow network (no block anywhere) is not our problem: only alert if the explorer is ahead of us.
+        ext = explorer_height()
+        if ext is None or ext > blocks:
+            problems.append(f"Chain not moving: stuck at block {blocks} for {int((now - st['last_change']) / 60)} min"
+                            + (f" (public explorer is at {ext})" if ext else " (public explorer not reachable)"))
     bal = float(cli("z_getbalance", SENDER))
     if bal < MIN_BALANCE:
         problems.append(f"Low balance on paying address: {bal} BTCZ")
